@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive 3D Profit Plot</title>
+    <!-- Load Plotly.js from CDN -->
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <!-- Tailwind CSS for layout (optional but good for structure) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+            background-color: #f3f4f6; /* Gray-100 */
+        }
+        #plot-container {
+            width: 100%;
+            height: 100vh;
+        }
+        .controls {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            max-width: 300px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Overlay Info/Controls -->
+    <div class="controls">
+        <h1 class="text-lg font-bold text-gray-800 mb-2">Profit Analysis</h1>
+        <p class="text-sm text-gray-600 mb-2">
+            Equation: <span class="font-mono text-blue-600">Profit = (P - 2) * Q</span>
+        </p>
+        <ul class="text-xs text-gray-500 list-disc ml-4 space-y-1">
+            <li><strong>X-Axis:</strong> Price (P)</li>
+            <li><strong>Y-Axis:</strong> Quantity (Q)</li>
+            <li><strong>Z-Axis:</strong> Profit</li>
+        </ul>
+        <div class="mt-4 text-xs text-gray-400">
+            * Drag to rotate, scroll to zoom.
+        </div>
+    </div>
+
+    <!-- Plot Container -->
+    <div id="plot-container"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 1. Configuration and Data Generation
+            const rangeSize = 50;  // Resolution of the grid
+            const maxVal = 10;     // Maximum value for Price and Quantity
+            
+            let x_vals = []; // Price (P)
+            let y_vals = []; // Quantity (Q)
+            let z_vals = []; // Profit
+            
+            // Create data points
+            for (let i = 0; i <= rangeSize; i++) {
+                let p = (i / rangeSize) * maxVal; 
+                let row_z = [];
+                
+                // We need to fill y_vals only once, but x_vals needs to be uniform for the mesh
+                // Plotly expects z to be an array of arrays (rows)
+                
+                for (let j = 0; j <= rangeSize; j++) {
+                    let q = (j / rangeSize) * maxVal;
+                    
+                    // The core equation: Profit = (Price - Cost) * Quantity
+                    // Cost is fixed at 2
+                    let profit = (p - 2) * q;
+                    
+                    row_z.push(profit);
+                }
+                
+                z_vals.push(row_z);
+                x_vals.push(p);
+                y_vals.push((i / rangeSize) * maxVal);
+            }
+
+            // 2. Define the Plotly Data Trace
+            const data = [{
+                z: z_vals,
+                x: x_vals, 
+                y: y_vals, 
+                type: 'surface',
+                colorscale: 'Viridis',
+                colorbar: {
+                    title: 'Profit ($)',
+                    titleside: 'right',
+                    thickness: 15,
+                    len: 0.6
+                },
+                contours: {
+                    z: {
+                        show: true,
+                        usecolormap: false, // Turn off colormap to use a fixed line color
+                        color: 'rgba(255, 255, 255, 0.8)', // Light colored lines
+                        width: 4, // Slightly thicker for visibility
+                        project: { z: true } // Projects the contours to the bottom (isoprofit map)
+                    }
+                },
+                // Custom hover text formatting
+                hovertemplate: 
+                    '<b>Price (P):</b> $%{x:.2f}<br>' +
+                    '<b>Quantity (Q):</b> %{y:.2f}<br>' +
+                    '<b>Profit:</b> $%{z:.2f}<extra></extra>',
+            }];
+
+            // 3. Define Layout
+            const layout = {
+                title: {
+                    text: '', // Hiding main title to use custom HTML overlay
+                },
+                autosize: true,
+                margin: { l: 0, r: 0, b: 0, t: 0 },
+                scene: {
+                    xaxis: { title: 'Price (P)' },
+                    yaxis: { title: 'Quantity (Q)' },
+                    zaxis: { title: 'Profit' },
+                    camera: {
+                        eye: {x: 1.5, y: 1.5, z: 1.2} // Initial camera angle
+                    },
+                    aspectratio: { x: 1, y: 1, z: 0.7 }
+                },
+                paper_bgcolor: 'rgba(0,0,0,0)', // Transparent background
+                plot_bgcolor: 'rgba(0,0,0,0)'
+            };
+
+            const config = {
+                responsive: true,
+                displayModeBar: false // Clean look
+            };
+
+            // 4. Render
+            Plotly.newPlot('plot-container', data, layout, config);
+
+            // 5. Handle Window Resize
+            window.addEventListener('resize', function() {
+                Plotly.Plots.resize('plot-container');
+            });
+        });
+    </script>
+</body>
+</html>
